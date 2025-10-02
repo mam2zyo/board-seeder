@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>게시판 데이터 생성기</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        form { margin-bottom: 1em; }
+        input, button { padding: 0.5em; }
+        /* 테이블 스타일은 다음 단계에서 추가 */
+    </style>
+</head>
+<body>
+<h1>ChatGPT를 이용한 게시판 더미 데이터 생성</h1>
+
+<form id="seederForm">
+    <label for="topic">주제:</label>
+    <input type="text" id="topic" value="AI와 미래" required>
+    <label for="postCount">게시글 수:</label>
+    <input type="number" id="postCount" value="3" min="1" max="10" required>
+    <label for="minComments">최소 댓글 수:</label>
+    <input type="number" id="minComments" value="2" min="0" max="10" required>
+    <label for="maxComments">최대 댓글 수:</label>
+    <input type="number" id="maxComments" value="5" min="1" max="10" required>
+    <button type="submit">데이터 생성하기</button>
+</form>
+<div id="message"></div>
+
+<hr>
+<h2>생성된 데이터 목록</h2>
+<hr>
+<button onclick="loadBoardData()">새로고침</button>
+<table id="boardTable">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>제목</th>
+        <th>내용</th>
+        <th>댓글</th>
+    </tr>
+    </thead>
+    <tbody>
+    <!-- 데이터가 여기에 동적으로 추가됩니다. -->
+    </tbody>
+</table>
+<div id="board-data"></div>
+
+<script>
+    const form = document.getElementById("seederForm");
+const messageDiv = document.getElementById("message");
+const boardTableBody = document.querySelector("#boardTable tbody");
+
+async function loadBoardData() {
+  try {
+    const response = await fetch("/api/board");
+    const posts = await response.json();
+
+    boardTableBody.innerHTML = ""; // 기존 내용을 비웁니다.
+
+    posts.forEach((post) => {
+      const commentsHtml = post.comments
+        .map((comment) => `<li>${comment.content}</li>`)
+        .join("");
+      const row = `
+                    <tr>
+                        <td>${post.id}</td>
+                        <td>${post.title}</td>
+                        <td>${post.content}</td>
+                        <td><ul>${commentsHtml}</ul></td>
+                    </tr>
+                `;
+      boardTableBody.innerHTML += row;
+    });
+  } catch (error) {
+    console.error("데이터 로딩 실패:", error);
+    boardTableBody.innerHTML =
+      '<tr><td colspan="4">데이터를 불러오는 데 실패했습니다.</td></tr>';
+  }
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  messageDiv.textContent = "데이터 생성 중...";
+
+  const topic = document.getElementById("topic").value;
+  const postCount = document.getElementById("postCount").value;
+  const minComments = document.getElementById("minComments").value;
+  const maxComments = document.getElementById("maxComments").value;
+
+  // URLSearchParams를 사용하여 쿼리 파라미터 생성
+  const params = new URLSearchParams({
+    topic,
+    postCount,
+    minComments,
+    maxComments,
+  });
+
+  try {
+    const response = await fetch(`/api/board/seed?${params.toString()}`, {
+      method: "POST",
+    });
+
+    if (!response.ok) {
+      throw new Error("서버 응답 오류: " + response.statusText);
+    }
+
+    const resultText = await response.text();
+    messageDiv.textContent = resultText;
+
+    await loadBoardData();
+  } catch (error) {
+    console.error("Error:", error);
+    messageDiv.textContent = "데이터 생성에 실패했습니다. " + error.message;
+  }
+
+  document.addEventListener("DOMContentLoaded", loadBoardData);
+});
+</script>
+</body>
+</html>

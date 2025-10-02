@@ -1,0 +1,31 @@
+# Spring Boot Application Configuration
+spring:
+  # 데이터베이스 설정
+  datasource:
+    url: jdbc:mysql://localhost:3306/aitest?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: tester
+    password: 4321
+
+    # MySQL DB 생성 및 사용자 설정 방법:
+    # 1. MySQL 접속: mysql -u root -p (Workbench에서는 불필요)
+    # 2. 데이터베이스 생성: CREATE DATABASE aitest CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    # 3. 사용자 생성: CREATE USER 'tester'@'localhost' IDENTIFIED BY '4321';
+    # 4. 권한 부여: GRANT ALL PRIVILEGES ON aitest.* TO 'tester'@'localhost';
+    # 5. 권한 새로고침: FLUSH PRIVILEGES;
+
+  # JPA 설정
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true # SQL 쿼리 로그 출력 (개발시에만 true)
+    properties:
+      hibernate:
+        dialect:
+        format_sql: true
+        use_sql_comments: true
+    defer-datasource-initialization: true
+
+  ai:
+    openai:
+      api-key=: ${OPENAI_API_KEY}
